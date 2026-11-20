@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.planTier in ['free', 'premium'] &&
+             data.quotaBytes is int && data.quotaBytes >= 1048576 && data.quotaBytes <= 1099511627776 &&
+             data.preferredLanguage in ['bn', 'en', 'hi'] &&
+             data.appearanceMode in ['system', 'light', 'dark'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudFile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 255 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+             data.category in ['photo', 'video', 'document', 'audio', 'apk', 'archive', 'other'] &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 5368709120 &&
+             data.folderPath is string && data.folderPath.size() >= 1 && data.folderPath.size() <= 200 &&
+             (!('localUri' in data) || data.localUri == null || (data.localUri is string && data.localUri.size() <= 1000)) &&
+             (!('sha256' in data) || data.sha256 == null || (data.sha256 is string && data.sha256.size() <= 128)) &&
+             (!('isHidden' in data) || data.isHidden is bool) &&
+             data.isFavorite is bool &&
+             data.isTrashed is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidActivityEvent(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.eventType in ['upload', 'folder', 'rename', 'favorite', 'trash', 'restore', 'settings', 'auth', 'share', 'vault', 'note', 'archive'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.detail is string && data.detail.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidShareRecord(data) {
+      return data.shareId is string && data.shareId.size() >= 1 && data.shareId.size() <= 128 &&
+             data.token is string && data.token.size() >= 8 && data.token.size() <= 128 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fileId is string && data.fileId.size() >= 1 && data.fileId.size() <= 128 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 255 &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 5368709120 &&
+             data.category in ['photo', 'video', 'document', 'audio', 'apk', 'archive', 'other'] &&
+             data.allowDownload is bool &&
+             data.hasPassword is bool &&
+             (!('passwordSalt' in data) || data.passwordSalt == null || (data.passwordSalt is string && data.passwordSalt.size() <= 128)) &&
+             (!('passwordHash' in data) || data.passwordHash == null || (data.passwordHash is string && data.passwordHash.size() <= 256)) &&
+             data.expiresAtMs is int && data.expiresAtMs >= 0 &&
+             data.isRevoked is bool &&
+             data.createdAtMs is int && data.createdAtMs >= 0;
+    }
+
+    function isValidSessionRecord(data) {
+      return data.id is string && data.id.size() >= 1 && data.id.size() <= 128 &&
+             data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80 &&
+             data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 40 &&
+             data.lastSeenMs is int && data.lastSeenMs >= 0;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (PII isolated strictly to account owner)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      // Clients initialize strictly as 'free' plan with 5 GB quota (5368709120 bytes)
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().planTier == 'free' &&
+                       incoming().quotaBytes == 5368709120 &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'planTier', 'quotaBytes',
+                         'preferredLanguage', 'appearanceMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'planTier', 'quotaBytes',
+                         'preferredLanguage', 'appearanceMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      // Clients cannot escalate planTier or quotaBytes or mutate userId/createdAt
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().planTier == existing().planTier &&
+                       incoming().quotaBytes == existing().quotaBytes &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'photoUrl', 'preferredLanguage', 'appearanceMode', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 2. Private User Files & Folders
+      match /files/{fileId} {
+        allow get: if isOwner(userId) && isValidId(fileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(fileId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'mimeType', 'category', 'sizeBytes',
+                           'folderPath', 'isFavorite', 'isTrashed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'mimeType', 'category', 'sizeBytes',
+                           'folderPath', 'localUri', 'sha256', 'isHidden',
+                           'isFavorite', 'isTrashed', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCloudFile(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(fileId) &&
+                         isValidCloudFile(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().sizeBytes == existing().sizeBytes &&
+                         incoming().mimeType == existing().mimeType &&
+                         incoming().category == existing().category &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'folderPath', 'isFavorite', 'isTrashed', 'isHidden', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(fileId);
+      }
+
+      // 3. Append-Only User Activity & Notification Events
+      match /activity/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(eventId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'eventType', 'title', 'detail', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'eventType', 'title', 'detail', 'createdAt']) &&
+                         isValidActivityEvent(incoming());
+
+        allow update, delete: if false;
+      }
+
+      // 4. Owner-Scoped Share Link Records
+      match /shares/{shareId} {
+        allow get: if isOwner(userId) && isValidId(shareId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(shareId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().shareId == shareId &&
+                         isValidShareRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(shareId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().shareId == existing().shareId &&
+                         incoming().token == existing().token &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['isRevoked', 'expiresAtMs', 'allowDownload']) &&
+                         isValidShareRecord(incoming());
+
+        allow delete: if isOwner(userId) && isValidId(shareId);
+      }
+
+      // 5. Connected Device & Session History
+      match /sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create, update: if isOwner(userId) &&
+                                 isValidId(sessionId) &&
+                                 incoming().id == sessionId &&
+                                 isValidSessionRecord(incoming());
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+    }
+
+    // 6. Token-addressed Cloud Share Lookup (Zero-Trust: exact-get only, no listing, owner-controlled writes)
+    match /shared_links/{token} {
+      allow get: if isSignedIn() && isValidId(token);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(token) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().token == token &&
+                       isValidShareRecord(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(token) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().token == existing().token &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['isRevoked', 'expiresAtMs', 'allowDownload']) &&
+                       isValidShareRecord(incoming());
+
+      allow delete: if isSignedIn() && isValidId(token) && existing().userId == request.auth.uid;
+    }
+  }
+}

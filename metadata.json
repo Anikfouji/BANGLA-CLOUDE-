@@ -1,0 +1,6 @@
+{
+  "name": "LIFEMATE CLOUD",
+  "description": "Personal secure cloud storage Android app with a soft Neumorphic UI, Bengali-default multi-language support (Bengali, English, Hindi), and Firebase Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

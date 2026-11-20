@@ -1,0 +1,99 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated LIFEMATE CLOUD user profile, quota, and localized preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID of the account owner." },
+        "displayName": { "type": "string", "description": "User full display name." },
+        "email": { "type": "string", "description": "Verified Google account email address." },
+        "photoUrl": { "type": "string", "description": "Optional profile avatar URL." },
+        "planTier": { "type": "string", "enum": ["free", "premium"], "description": "Active plan tier." },
+        "quotaBytes": { "type": "integer", "description": "Server-validated baseline quota in bytes." },
+        "preferredLanguage": { "type": "string", "enum": ["bn", "en", "hi"], "description": "Saved interface language code." },
+        "appearanceMode": { "type": "string", "enum": ["system", "light", "dark"], "description": "Saved Neumorphic theme." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["userId", "displayName", "email", "planTier", "quotaBytes", "preferredLanguage", "appearanceMode", "createdAt", "updatedAt"]
+    },
+    "CloudFile": {
+      "title": "CloudFile",
+      "description": "User-owned file or folder metadata record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "name": { "type": "string", "description": "Original untranslated filename." },
+        "mimeType": { "type": "string", "description": "MIME type or application/vnd.lifemate.folder." },
+        "category": { "type": "string", "enum": ["photo", "video", "document", "audio", "apk", "archive", "other"], "description": "File category." },
+        "sizeBytes": { "type": "integer", "description": "File size in bytes." },
+        "folderPath": { "type": "string", "description": "Parent virtual folder path." },
+        "localUri": { "type": "string", "description": "Local vault or content URI reference." },
+        "sha256": { "type": "string", "description": "Optional SHA-256 checksum for duplicate detection." },
+        "isHidden": { "type": "boolean", "description": "Whether item is marked hidden." },
+        "isFavorite": { "type": "boolean", "description": "Whether pinned to favorites." },
+        "isTrashed": { "type": "boolean", "description": "Whether moved to Recycle Bin." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Upload server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Modified server timestamp." }
+      },
+      "required": ["userId", "name", "mimeType", "category", "sizeBytes", "folderPath", "isFavorite", "isTrashed", "createdAt", "updatedAt"]
+    },
+    "ActivityEvent": {
+      "title": "ActivityEvent",
+      "description": "Immutable per-user audit and notification event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase UID." },
+        "eventType": { "type": "string", "enum": ["upload", "folder", "rename", "favorite", "trash", "restore", "settings", "auth", "share", "vault", "note", "archive"], "description": "Event type." },
+        "title": { "type": "string", "description": "Event headline." },
+        "detail": { "type": "string", "description": "Contextual detail." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Event server timestamp." }
+      },
+      "required": ["userId", "eventType", "title", "detail", "createdAt"]
+    },
+    "ShareLinkRecord": {
+      "title": "ShareLinkRecord",
+      "description": "Expiring, revocable, optional PBKDF2-password-protected file share record.",
+      "type": "object",
+      "properties": {
+        "shareId": { "type": "string" },
+        "token": { "type": "string" },
+        "userId": { "type": "string" },
+        "fileId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "category": { "type": "string", "enum": ["photo", "video", "document", "audio", "apk", "archive", "other"] },
+        "allowDownload": { "type": "boolean" },
+        "hasPassword": { "type": "boolean" },
+        "passwordSalt": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "expiresAtMs": { "type": "integer" },
+        "isRevoked": { "type": "boolean" },
+        "createdAtMs": { "type": "integer" }
+      },
+      "required": ["shareId", "token", "userId", "fileId", "fileName", "mimeType", "sizeBytes", "category", "allowDownload", "hasPassword", "expiresAtMs", "isRevoked", "createdAtMs"]
+    },
+    "DeviceSessionRecord": {
+      "title": "DeviceSessionRecord",
+      "description": "Connected device session history record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "mode": { "type": "string" },
+        "lastSeenMs": { "type": "integer" }
+      },
+      "required": ["id", "deviceName", "mode", "lastSeenMs"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private user account profile." },
+    "/users/{userId}/files/{fileId}": { "schema": { "$ref": "#/entities/CloudFile" }, "description": "Private user files and folders." },
+    "/users/{userId}/activity/{eventId}": { "schema": { "$ref": "#/entities/ActivityEvent" }, "description": "Append-only user activity." },
+    "/users/{userId}/shares/{shareId}": { "schema": { "$ref": "#/entities/ShareLinkRecord" }, "description": "User-owned share links." },
+    "/users/{userId}/sessions/{sessionId}": { "schema": { "$ref": "#/entities/DeviceSessionRecord" }, "description": "Connected device sessions." },
+    "/shared_links/{token}": { "schema": { "$ref": "#/entities/ShareLinkRecord" }, "description": "Non-listable token share lookup." }
+  }
+}
