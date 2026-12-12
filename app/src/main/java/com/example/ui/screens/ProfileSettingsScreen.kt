@@ -375,7 +375,11 @@ private fun AccountIdentityCard(
 
   NeumorphicCard(modifier = Modifier.fillMaxWidth(), contentPadding = 20.dp) {
     Column(modifier = Modifier.fillMaxWidth()) {
-      AnimatedProfileCover()
+      val accountKey = profile?.userId?.takeIf { it.isNotBlank() } ?: "guest"
+      val artContext = LocalContext.current
+      val artPrefs = remember(artContext) { artContext.getSharedPreferences("profile_art", 0) }
+      var avatarChoice by remember(accountKey) { mutableStateOf(artPrefs.getInt("$accountKey.avatar", -1)) }
+      AnimatedProfileCover(accountKey)
       Spacer(modifier = Modifier.height(14.dp))
       Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
@@ -383,11 +387,11 @@ private fun AccountIdentityCard(
           contentAlignment = Alignment.Center
         ) {
           val photoUrl = profile?.photoUrl
-          if (!photoUrl.isNullOrBlank()) {
+          if (avatarChoice < 0 && !photoUrl.isNullOrBlank()) {
             AsyncImage(model = photoUrl, contentDescription = strings.profileTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
           } else {
             Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(palette.primaryGradient), contentAlignment = Alignment.Center) {
-              CloudCartoonAvatar(Modifier.fillMaxSize())
+              CloudCartoonAvatar(Modifier.fillMaxSize(), avatarChoice.coerceIn(0,3))
             }
           }
         }
@@ -401,6 +405,16 @@ private fun AccountIdentityCard(
           }
         }
       }
+
+      Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        (0..3).forEach { choice ->
+          Box(Modifier.size(44.dp).clip(CircleShape).clickable {
+            avatarChoice = choice
+            artPrefs.edit().putInt("$accountKey.avatar", choice).apply()
+          }) { CloudCartoonAvatar(Modifier.fillMaxSize(), choice) }
+        }
+      }
+      TextButton(onClick = { avatarChoice = -1; artPrefs.edit().remove("$accountKey.avatar").apply() }) { Text("Use account photo") }
 
       if (isGuestMode) {
         Spacer(modifier = Modifier.height(14.dp))

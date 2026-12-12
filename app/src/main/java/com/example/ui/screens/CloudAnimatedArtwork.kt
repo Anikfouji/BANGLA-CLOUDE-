@@ -2,6 +2,13 @@ package com.example.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.ContentScale
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import coil.compose.AsyncImage
+import androidx.compose.material3.Slider
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -70,11 +77,42 @@ internal fun AnimatedCloudMascot(active: Boolean) {
 }
 
 @Composable
-internal fun AnimatedProfileCover() {
-    var enabled by remember { mutableStateOf(true) }
+internal fun AnimatedProfileCover(accountKey: String) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("profile_art", 0) }
+    var enabled by remember(accountKey) { mutableStateOf(prefs.getBoolean("$accountKey.motion", true)) }
+    var theme by remember(accountKey) { mutableStateOf(prefs.getInt("$accountKey.theme", 0).coerceIn(0,3)) }
+    var cover by remember(accountKey) { mutableStateOf(prefs.getString("$accountKey.cover", null)) }
+    var zoom by remember(accountKey) { mutableStateOf(prefs.getFloat("$accountKey.zoom", 1f).coerceIn(1f,2f)) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                cover = uri.toString()
+                prefs.edit().putString("$accountKey.cover", cover).apply()
+            } catch (_: SecurityException) { }
+        }
+    }
+    val palettes = listOf(
+        listOf(Color(0xFF263D69),Color(0xFF956D9F),Color(0xFFE0A7C0)),
+        listOf(Color(0xFF101735),Color(0xFF534080),Color(0xFF9067B6)),
+        listOf(Color(0xFF164E43),Color(0xFF63A47A),Color(0xFFB5D6A0)),
+        listOf(Color(0xFF215A99),Color(0xFF6CB7E6),Color(0xFFD8F1FF))
+    )
     val phase = motion(enabled)
     Column {
-        Canvas(Modifier.fillMaxWidth().height(142.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0xFF263D69),Color(0xFF956D9F),Color(0xFFE0A7C0))))) {
+        Box(Modifier.fillMaxWidth().height(142.dp).clip(RoundedCornerShape(20.dp))) {
+        if (cover != null) {
+            AsyncImage(model = cover, contentDescription = "Custom cover", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom; scaleY = zoom })
+        } else Canvas(Modifier.fillMaxSize().background(Brush.linearGradient(palettes[theme]))) {
+            if (theme != 0) {
+                for (i in 0..18) {
+                    val x = size.width * ((i * 37 % 101) / 101f)
+                    val y = size.height * ((i * 23 % 97) / 97f)
+                    val r = if (theme == 1) 2f + i%3 else size.height * 0.09f
+                    drawCircle(Color.White.copy(alpha = 0.18f + 0.12f * sin(phase+i)), r, Offset(x,y))
+                }
+            } else {
             for (i in 0..5) {
                 val x = size.width * (0.07f + i*0.17f)
                 val y = size.height * (if(i%2==0) 0.22f else 0.78f)
@@ -94,17 +132,28 @@ internal fun AnimatedProfileCover() {
                 }
             }
         }
-        TextButton(onClick = { enabled = !enabled }) { Text(if(enabled) "Pause animation" else "Play animation") }
+        }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            listOf("Flower","Galaxy","Nature","Cloud").forEachIndexed { index, label ->
+                TextButton(onClick = { theme = index; cover = null; prefs.edit().putInt("$accountKey.theme", index).remove("$accountKey.cover").apply() }, contentPadding = PaddingValues(2.dp)) { Text(label) }
+            }
+        }
+        Row {
+            TextButton(onClick = { enabled = !enabled; prefs.edit().putBoolean("$accountKey.motion", enabled).apply() }) { Text(if(enabled) "Pause animation" else "Play animation") }
+            TextButton(onClick = { picker.launch(arrayOf("image/*")) }) { Text("Choose cover") }
+        }
+        if (cover != null) Slider(value = zoom, onValueChange = { zoom = it; prefs.edit().putFloat("$accountKey.zoom", it).apply() }, valueRange = 1f..2f)
     }
 }
 
 @Composable
-internal fun CloudCartoonAvatar(modifier: Modifier = Modifier) {
+internal fun CloudCartoonAvatar(modifier: Modifier = Modifier, variant: Int = 0) {
     Canvas(modifier) {
         val r = size.minDimension / 2f
         val c = center
-        drawCircle(Color(0xFFB8C9FF),r,c)
-        drawCircle(Color(0xFF435BA6),r*0.8f,Offset(c.x,c.y+r))
+        drawCircle(listOf(Color(0xFFB8C9FF),Color(0xFFF2C5DF),Color(0xFFA9DFCF),Color(0xFFF4D5A4))[variant.coerceIn(0,3)],r,c)
+        drawCircle(listOf(Color(0xFF435BA6),Color(0xFFA34F87),Color(0xFF287C75),Color(0xFFAA7646))[variant.coerceIn(0,3)],r*0.8f,Offset(c.x,c.y+r))
         drawOval(Color(0xFFF0BE9E),Offset(c.x-r*0.52f,c.y-r*0.68f),Size(r*1.04f,r*1.2f))
         drawArc(Color(0xFF29334D),180f,180f,true,Offset(c.x-r*0.6f,c.y-r*0.83f),Size(r*1.2f,r*0.85f))
         for(x in listOf(-0.22f,0.22f)) drawCircle(Color(0xFF29334D),r*0.065f,Offset(c.x+r*x,c.y-r*0.08f))
