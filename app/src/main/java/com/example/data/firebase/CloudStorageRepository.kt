@@ -13,6 +13,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -404,9 +405,11 @@ class CloudStorageRepository(private val db: FirebaseFirestore) : StorageWorkspa
     val userShareRef = db.collection("users").document(userId).collection("shares").document(shareId)
     val tokenRef = db.collection("shared_links").document(token)
     try {
-      userShareRef.set(payload).await()
-      tokenRef.set(payload).await()
-      logActivityInternal(userId, "share", record.fileName.take(160), token.take(12))
+      db.batch().apply {
+        set(userShareRef, payload)
+        set(tokenRef, payload)
+      }.commit().await()
+      logActivityInternal(userId, "share", record.fileName.take(160), "Share link created")
       return token
     } catch (e: CancellationException) {
       throw e
@@ -421,11 +424,13 @@ class CloudStorageRepository(private val db: FirebaseFirestore) : StorageWorkspa
     val token = share.token
     if (shareId.isBlank()) return
     try {
-      db.collection("users").document(userId).collection("shares").document(shareId)
-        .update("isRevoked", true).await()
-      if (token.isNotBlank()) {
-        runCatching { db.collection("shared_links").document(token).update("isRevoked", true).await() }
-      }
+      val shareRef = db.collection("users").document(userId).collection("shares").document(shareId)
+      db.batch().apply {
+        update(shareRef, "isRevoked", true)
+        if (token.isNotBlank()) {
+          update(db.collection("shared_links").document(token), "isRevoked", true)
+        }
+      }.commit().await()
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
@@ -436,10 +441,10 @@ class CloudStorageRepository(private val db: FirebaseFirestore) : StorageWorkspa
 
   override suspend fun lookupShareByToken(token: String): ShareLinkRecord? {
     val cleanToken = token.trim()
-    if (cleanToken.length < 8) return null
+    if (!cleanToken.matches(Regex("^[a-zA-Z0-9_-]{8,128}$"))) return null
     val docRef = db.collection("shared_links").document(cleanToken)
     return try {
-      val snap = docRef.get().await()
+      val snap = docRef.get(Source.SERVER).await()
       if (snap.exists()) snap.toObject(ShareLinkRecord::class.java) else null
     } catch (e: CancellationException) {
       throw e
