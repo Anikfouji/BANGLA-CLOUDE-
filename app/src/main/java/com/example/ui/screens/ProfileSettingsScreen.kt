@@ -375,6 +375,8 @@ private fun AccountIdentityCard(
 
   NeumorphicCard(modifier = Modifier.fillMaxWidth(), contentPadding = 20.dp) {
     Column(modifier = Modifier.fillMaxWidth()) {
+      AnimatedProfileCover()
+      Spacer(modifier = Modifier.height(14.dp))
       Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
           modifier = Modifier.size(64.dp).neumorphicRaised(palette = palette, cornerRadius = 32.dp, elevation = 6.dp).clip(CircleShape).padding(3.dp),
@@ -385,8 +387,7 @@ private fun AccountIdentityCard(
             AsyncImage(model = photoUrl, contentDescription = strings.profileTitle, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(CircleShape))
           } else {
             Box(modifier = Modifier.fillMaxSize().clip(CircleShape).background(palette.primaryGradient), contentAlignment = Alignment.Center) {
-              val initial = profile?.displayName?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "L"
-              Text(initial, style = MaterialTheme.typography.titleLarge, color = Color.White, fontWeight = FontWeight.Bold)
+              CloudCartoonAvatar(Modifier.fillMaxSize())
             }
           }
         }
