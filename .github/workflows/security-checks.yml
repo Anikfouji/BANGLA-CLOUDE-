@@ -1,0 +1,54 @@
+name: Security and Android checks
+
+on:
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Accept SDK licenses
+        run: |
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+      - name: Generate disposable test signing key
+        run: keytool -genkeypair -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 365 -dname "CN=CI Test"
+      - name: Compile and run unit tests
+        run: gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon
+
+  firestore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install emulator and test dependencies
+        run: npm install --no-save --package-lock=false firebase@10.14.1 @firebase/rules-unit-testing@3.0.4 firebase-tools@13
+      - name: Run Firestore rules regression tests against local emulator
+        env:
+          GCP_PROJECT: demo-lifemate
+        run: |
+          printf '%s\n' '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8085},"ui":{"enabled":false}}}' > firebase.ci.json
+          npx --no-install firebase emulators:exec --only firestore --project demo-lifemate --config firebase.ci.json "node --test firestore.test.js"
