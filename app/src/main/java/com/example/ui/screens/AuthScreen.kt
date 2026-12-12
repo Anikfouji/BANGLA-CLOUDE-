@@ -156,25 +156,7 @@ fun AuthScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()
       ) {
-        Box(
-          modifier =
-            Modifier.size(116.dp)
-              .neumorphicRaised(
-                palette = palette,
-                cornerRadius = 36.dp,
-                elevation = 10.dp,
-                blurRadius = 20.dp
-              )
-              .padding(10.dp),
-          contentAlignment = Alignment.Center
-        ) {
-          Image(
-            painter = painterResource(id = R.drawable.lifemate_cloud_icon_1794763013310),
-            contentDescription = strings.appName,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp))
-          )
-        }
+        AnimatedCloudMascot(active = !isLoading)
 
         Spacer(modifier = Modifier.height(22.dp))
 
