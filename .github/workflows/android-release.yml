@@ -2,21 +2,22 @@ name: Build & Publish LIFEMATE CLOUD APK
 
 on:
   push:
-    branches: [ main, master ]
     tags: [ 'v*' ]
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag name (leave blank for auto v1.0.<run>)'
+        description: 'Explicit release tag (e.g. v1.1.9); blank builds artifacts only'
         required: false
         default: ''
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -76,12 +77,13 @@ jobs:
           path: LIFEMATE_CLOUD_*.apk
 
       - name: Publish GitHub Release
+        if: ${{ (github.ref_type == 'tag' || inputs.release_tag != '') && hashFiles('LIFEMATE_CLOUD_Release.apk') != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (inputs.release_tag != '' && inputs.release_tag || format('v1.0.{0}', github.run_number)) }}
-          name: LIFEMATE CLOUD ${{ github.ref_type == 'tag' && github.ref_name || (inputs.release_tag != '' && inputs.release_tag || format('v1.0.{0}', github.run_number)) }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || (inputs.release_tag != '' && inputs.release_tag) }}
+          name: LIFEMATE CLOUD ${{ github.ref_type == 'tag' && github.ref_name || (inputs.release_tag != '' && inputs.release_tag) }}
           body: |
             Automated build for **LIFEMATE CLOUD** (`com.aistudio.lifematecloud.kxmpzq`).
-            - Download `LIFEMATE_CLOUD_Debug.apk` below to install directly on Android (minSdk 24+).
-          files: LIFEMATE_CLOUD_*.apk
+            - Download `LIFEMATE_CLOUD_Release.apk` (minSdk 24+).
+          files: LIFEMATE_CLOUD_Release.apk
           generate_release_notes: true

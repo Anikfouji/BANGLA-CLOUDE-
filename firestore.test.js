@@ -245,7 +245,14 @@ test("Owner shares & shared_links enforce exact-get without listing and strict o
   await assertFails(bobDb.collection("shared_links").get());
   await assertFails(tokenRefBob.update({ isRevoked: true }));
   await assertFails(tokenRefBob.delete());
+  await assertSucceeds(tokenRefAlice.update({ expiresAtMs: Date.now() - 60000 }));
+  await assertFails(tokenRefBob.get());
+  await assertSucceeds(tokenRefAlice.get());
+  await assertSucceeds(tokenRefAlice.update({ expiresAtMs: 0 }));
+  await assertSucceeds(tokenRefBob.get());
   await assertSucceeds(tokenRefAlice.update({ isRevoked: true }));
+  await assertFails(tokenRefBob.get());
+  await assertSucceeds(tokenRefAlice.get());
 });
 
 test("Device sessions are strictly scoped to account owner", async () => {

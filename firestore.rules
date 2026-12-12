@@ -216,7 +216,10 @@ service cloud.firestore {
 
     // 6. Token-addressed Cloud Share Lookup (Zero-Trust: exact-get only, no listing, owner-controlled writes)
     match /shared_links/{token} {
-      allow get: if isSignedIn() && isValidId(token);
+      allow get: if isSignedIn() && isValidId(token) &&
+                   (resource.data.userId == request.auth.uid ||
+                    (resource.data.isRevoked == false &&
+                     (resource.data.expiresAtMs == 0 || resource.data.expiresAtMs > request.time.toMillis())));
       allow list: if false;
 
       allow create: if isSignedIn() &&
