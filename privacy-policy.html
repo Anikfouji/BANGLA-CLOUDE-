@@ -1,15 +1,74 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LifeMate Cloud — Privacy Policy</title></head><body>
-<h1>LifeMate Cloud — Privacy Policy</h1><p>Last updated: 14 December 2026 · Developer: Anik Das · Contact: anikdas4149@gmail.com</p>
-<h2>What we collect</h2><ul>
-<li><b>Email login:</b> your email address and account data, processed by Firebase Authentication and Cloud Firestore to sign you in and sync account settings/requests.</li>
-<li><b>Your files:</b> ordinary files are stored on your device/app storage. If you connect a supported third-party cloud account, files and credentials for that account are handled as needed to browse/upload/download in that service; credentials are encrypted on device. We do not sell your files.</li>
-<li><b>Google Drive (optional):</b> if you connect Google Drive, files you save are stored in your own Google Drive account, in a "LifeMate Cloud" folder. The app requests only the <b>drive.file</b> permission, so it can access only files it created itself — it cannot browse the rest of your Drive. Authorization happens on Google's own consent screen; your password is never collected and no refresh token is stored. You can disconnect in the app at any time, which revokes access; files already in your Drive remain yours.</li>
-<li><b>Private Vault:</b> vault contents are encrypted on device with your PIN/biometric protection.</li>
-<li><b>Prime (optional):</b> if you buy a Prime plan by UPI, you submit a transaction ID and payment screenshot for manual verification. Storage is granted only after verification. Do not send bank passwords, PINs or OTPs.</li>
-<li><b>Advertising:</b> the app may show a small banner and periodic full-screen ads via Start.io, which may collect advertising identifiers and device data under Start.io's policies.</li>
-<li><b>Diagnostics:</b> Firebase may process basic app/device data needed for security and reliability.</li></ul>
-<h2>Sharing</h2><p>Data is shared only with service providers needed to run the app (Google Firebase, Start.io, Google Drive (only if you connect it), and other cloud providers you connect), or where required by law. We do not sell personal data.</p>
-<h2>Deletion &amp; your choices</h2><p>You can delete your account in the app, disconnect cloud accounts, and uninstall to remove on-device data. For data-deletion requests or questions, email <b>anikdas4149@gmail.com</b> from your account email; we will act on verified requests. Uninstalling removes local files/vault contents that were not backed up elsewhere — export anything you need first.</p>
-<h2>Children</h2><p>The app is not directed at children under 13.</p>
-<h2>Changes</h2><p>We may update this policy; the date above will change.</p>
-</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LifeMate Cloud — Privacy Policy</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:820px;margin:0 auto;padding:24px 18px 48px;line-height:1.65;color:#1c1c22}h1{font-size:1.7rem}h2{margin-top:1.6em;font-size:1.2rem}li{margin:.35em 0}.meta{color:#555}</style>
+</head>
+<body>
+<h1>LifeMate Cloud — Privacy Policy</h1>
+<p class="meta">Last updated: 19 December 2026 · Developer: Anik Das · Contact / grievance email: <a href="mailto:anikdas4149@gmail.com">anikdas4149@gmail.com</a></p>
+<p>This policy explains what personal data LifeMate Cloud (package <code>com.aistudio.lifematecloud.kxmpzq</code>) collects, why, who processes it, how long it is kept, and how you can access, correct or delete it — including how to delete your account.</p>
+
+<h2>1. Data we collect and why</h2>
+<ul>
+<li><b>Account data:</b> if you sign in with email, Google, or as a guest, Firebase Authentication processes your email address (where provided), account identifier (UID), and sign-in metadata so you can sign in and so your settings and requests stay linked to your account. Passwords are handled by Firebase Authentication; we never see or store your password in plain text.</li>
+<li><b>Your files and app content:</b> files, photos, videos, documents, folders, favourites, trash items, reminders, share links and Private Vault contents that you create or import. Ordinary files are stored on your device/app storage unless you connect a cloud account or a verified Prime plan applies. We use this content only to provide the storage, organisation, preview, transfer and sharing features you ask for. We do not sell your files and do not use them for advertising.</li>
+<li><b>Google Drive (optional):</b> if you connect Google Drive, files you save are stored in your own Google Drive account in a “LifeMate Cloud” folder. The app requests only the <b>drive.file</b> permission, so it can access only files it created itself — it cannot browse the rest of your Drive. Authorisation happens on Google’s own consent screen; your Google password is never collected. You can disconnect in the app at any time, which revokes access; files already in your Drive remain yours.</li>
+<li><b>Other cloud accounts (optional):</b> if you connect another supported cloud provider, the app handles the credentials/tokens needed to browse, upload and download in that service. Credentials are encrypted on your device. Disconnecting removes the stored connection from the app.</li>
+<li><b>Private Vault:</b> vault contents are encrypted on your device (AES-256-GCM; the key is derived from your PIN and the PIN itself is not stored). Biometric unlock, if you enable it, is handled by Android on your device; we do not receive your fingerprint or face data.</li>
+<li><b>Prime purchases (optional):</b> if you buy a Prime plan by UPI, you submit a transaction ID and payment screenshot for manual verification. We use these only to verify payment and grant storage. Never send bank passwords, PINs or OTPs — we will never ask for them.</li>
+<li><b>Advertising:</b> the app may show a small banner and periodic full-screen ads served by <b>Start.io</b> and <b>InMobi</b>. These ad networks may collect your device advertising ID, IP address and basic device/app information under their own privacy policies to serve and measure ads. Your files are never used for ads.</li>
+<li><b>Diagnostics and security:</b> Firebase and the app may process basic device, app-version and error data needed for security, reliability and abuse prevention.</li>
+</ul>
+
+<h2>2. Permissions the app may request</h2>
+<ul>
+<li><b>Photos, videos and audio / storage:</b> to show, organise, back up and transfer files you choose.</li>
+<li><b>Camera and microphone:</b> only when you use document scanning or voice features.</li>
+<li><b>Bluetooth, Wi-Fi / nearby devices and (on older Android) location:</b> only to discover and connect to a nearby device for offline phone-to-phone transfer. Location is not collected for tracking or advertising by us.</li>
+<li><b>Notifications:</b> for transfer, reminder and update alerts you enable.</li>
+<li><b>Biometrics:</b> for optional Vault/app unlock on your device.</li>
+<li><b>Install packages:</b> only when you choose to install an APK file you have stored or received.</li>
+</ul>
+<p>You can refuse or revoke permissions in Android Settings; the related feature will simply not work.</p>
+
+<h2>3. Sharing</h2>
+<p>Data is shared only with service providers needed to run the app — Google Firebase (authentication, database, diagnostics), Google Drive and any other cloud provider <i>you</i> connect, and Start.io / InMobi for advertising — or where required by law. If you create a share link, anyone with that link can access the shared file until you revoke it or it expires. We do not sell personal data.</p>
+
+<h2>4. Retention</h2>
+<p>Account and app data are kept while your account exists or until you delete the data/account. On-device data stays on your device until you delete it in the app or uninstall. Limited records (for example a Prime transaction ID) may be retained longer only where needed for payment verification, fraud prevention, accounting or legal obligations, and are then deleted. Residual copies in routine backups are removed in the ordinary backup cycle.</p>
+
+<h2>5. Account deletion — how to delete your account and data</h2>
+<p><b>In the app (fastest):</b></p>
+<ol>
+<li>Open LifeMate Cloud and sign in to the account you want to delete.</li>
+<li>Go to <b>Settings → Account → Delete account</b>.</li>
+<li>Read the warning and confirm deletion.</li>
+</ol>
+<p><b>What is deleted:</b> your LifeMate account/login identity, account profile and storage records, files and folders stored for your account, Private Vault contents, time capsules, share links and received-transfer data held for your account on the device/app storage. This is permanent and cannot be undone — export anything you need first. If cleanup cannot complete, the app stops before deleting the login identity and you can retry, so data is not silently left behind.</p>
+<p><b>What is not deleted by this:</b> files in your own Google Drive or another cloud account you connected remain in that account (delete them there if you wish); copies you downloaded, exported or shared outside the app; and limited records we must keep for legal/accounting reasons as described above.</p>
+<p><b>If you cannot access the app:</b> email <a href="mailto:anikdas4149@gmail.com">anikdas4149@gmail.com</a> from your account email with the subject “Delete my LifeMate Cloud account”. We may ask you to verify ownership of the account email before acting, and we will complete verified deletion requests within 30 days.</p>
+<p>Uninstalling the app removes on-device app data that was not backed up elsewhere, but uninstalling alone does not delete your account — use the steps above for account deletion.</p>
+
+<h2>6. Your rights and choices</h2>
+<p>You may request access to, correction of, or deletion of your personal data, withdraw consent for optional processing (for example by disconnecting a cloud account or revoking a permission), and raise a grievance, by emailing <a href="mailto:anikdas4149@gmail.com">anikdas4149@gmail.com</a>. We will respond to verified requests within a reasonable time and no later than 30 days. You can also reset your device advertising ID or opt out of ad personalisation in Android Settings.</p>
+
+<h2>7. Security</h2>
+<p>We use encryption in transit (HTTPS/TLS), on-device encryption for the Private Vault and stored cloud credentials, and account-scoped access rules so other users cannot see your files. No method is perfectly secure; keep your device, PIN and account credentials safe.</p>
+
+<h2>8. Children</h2>
+<p>The app is not directed at children under 13, and we do not knowingly collect personal data from children under 13. If you believe a child has provided data, contact us and we will delete it.</p>
+
+<h2>9. International processing</h2>
+<p>Service providers such as Google, Start.io and InMobi may process data on servers outside your country under their own policies and safeguards.</p>
+
+<h2>10. Changes to this policy</h2>
+<p>We may update this policy; the “Last updated” date above will change, and material changes will be reflected here before they take effect.</p>
+
+<h2>11. Contact</h2>
+<p>Developer: Anik Das<br>
+Email: <a href="mailto:anikdas4149@gmail.com">anikdas4149@gmail.com</a></p>
+</body>
+</html>
